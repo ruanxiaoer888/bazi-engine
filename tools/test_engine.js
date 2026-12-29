@@ -54,7 +54,7 @@ assert('matchLiuDay 为函数', typeof BaziEngine.matchLiuDay==='function');
 console.log('== 时辰映射 & 数据表 ==');
 assert('SHI_CHEN_MAP 子时→0:00', BaziEngine.SHI_CHEN_MAP['子'][0]===0);
 assert('SHI_CHEN_MAP 亥时→22:00', BaziEngine.SHI_CHEN_MAP['亥'][0]===22);
-assert('RULES 共 1001 条', BaziEngine.RULES.length===1001, 'len='+BaziEngine.RULES.length);
+assert('RULES 共 1005 条', BaziEngine.RULES.length===1005, 'len='+BaziEngine.RULES.length);
 assert('JIEQI 覆盖 206 年', Object.keys(BaziEngine.JIEQI.data).length===206, 'len='+Object.keys(BaziEngine.JIEQI.data).length);
 assert('SHENSHA 24 项', BaziEngine.SHENSHA.length===24);
 assert('NAYIN 60 条', Object.keys(BaziEngine.NAYIN).length===60);
@@ -320,6 +320,42 @@ console.log('== v1.3.22 回归（均时差 / summarizeRules / engine CLI）==');
   const bad = spawnSync(process.execPath, [cliPath, '--solar', '1990-02-30', '--time', '10:00', '--gender', '男', '--json'], { encoding: 'utf8' });
   const badJson = JSON.parse((bad.stdout || '{}').trim());
   assert('cli.js 非法日期返回非零退出码与 ok:false JSON', bad.status === 1 && badJson.ok === false && /INVALID_DATE/.test(badJson.error));
+}
+
+console.log('== v1.3.23 断语库提纯回归（4 组经典组合喜忌分流 + 置信度梯度）==');
+// ㊲ 4 组经典组合喜忌互斥：同一张盘绝不可能同时命中喜/忌两半
+{
+  const pairs = [
+    ['combo_偏印_食神', 'combo_偏印_食神_制泄'],
+    ['combo_伤官_正官', 'combo_伤官_正官_制官'],
+    ['combo_比劫夺财加重', 'combo_比劫夺财_帮身'],
+    ['combo_比肩_劫财', 'combo_比肩_劫财_帮身'],
+  ];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  let conflict = 0;
+  const seen = new Set();
+  for (let i = 0; i < 400; i++) {
+    const c = BaziEngine.paipan('P', rnd() < 0.5 ? '男' : '女', 1945 + Math.floor(rnd() * 65), 1 + Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 28), Math.floor(rnd() * 24), 0, '', 'no');
+    if (!c) continue;
+    const ids = new Set((BaziEngine.matchRules(c)['十神组合'] || []).map(r => r.id));
+    for (const [a, b] of pairs) {
+      if (ids.has(a)) seen.add(a);
+      if (ids.has(b)) seen.add(b);
+      if (ids.has(a) && ids.has(b)) conflict++;
+    }
+  }
+  assert('4 组经典组合在 400 盘中喜忌两半 0 冲突', conflict === 0, 'conflict=' + conflict);
+  assert('4 组经典组合共 8 条规则全部可达', seen.size === 8, 'seen=' + seen.size);
+}
+// ㊳ confidence 梯度校准：主类别不再全 0 高置信度
+{
+  const hiByCat = {};
+  for (const r of BaziEngine.RULES) {
+    if (r.confidence === '高') hiByCat[r.category] = (hiByCat[r.category] || 0) + 1;
+  }
+  const coreCats = ['性格', '事业', '财运', '婚姻', '格局', '用神喜忌', '十神组合'];
+  assert('7 大核心主类别均含高置信度规则', coreCats.every(k => (hiByCat[k] || 0) > 0), JSON.stringify(hiByCat));
 }
 
 console.log('\n结果: ' + pass + ' PASS, ' + fail + ' FAIL');

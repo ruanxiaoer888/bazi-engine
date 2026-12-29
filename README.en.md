@@ -31,7 +31,7 @@ Same birth data in, same chart out — every single time.
 - **Element remediation (五行补救)**: favorable gods, seasonal conditioning gods (穷通宝鉴), missing-element suggestions
 - **24 auspicious/inauspicious stars (神煞)** with hit-based display
 - **Three palaces (三式宫位)**: Tai Yuan, Ming Gong, Shen Gong
-- **Traceable readings**: 1001 rules, each citing its classical source (三命通会 / 渊海子平 / 滴天髓 / 子平真诠 / 穷通宝鉴) plus a practical suggestion
+- **Traceable readings**: 1005 rules, each citing its classical source (三命通会 / 渊海子平 / 滴天髓 / 子平真诠 / 穷通宝鉴) plus a practical suggestion
 
 <p align="center">
   <img src="assets/screenshots/final/02_liuri.png" alt="bazi-engine · day-level analysis" width="520"/>
@@ -44,7 +44,7 @@ Same birth data in, same chart out — every single time.
 <p align="center">
   <img src="assets/screenshots/promo/compare.png" alt="bazi-engine vs traditional tools" width="420"/>
   <br/>
-  <em>Open source · exact solar-term split · local zero-dependency · 1001 traceable rules with classical citations</em>
+  <em>Open source · exact solar-term split · local zero-dependency · 1005 traceable rules with classical citations</em>
 </p>
 
 ## Ecosystem
@@ -150,7 +150,7 @@ Then:
 
 ## Technical Notes
 
-- **Runtime**: `ui/index.html` — single file, zero external dependencies, 206 years of solar-term data + 1001-rule database inlined
+- **Runtime**: `ui/index.html` — single file, zero external dependencies, 206 years of solar-term data + 1005-rule database inlined
 - **Build**: `tools/build_ui.py` (Python) inlines solar terms + rules into the UI
 - **Verification**: 14 regression suites + 8 quality gates covering the engine library, lunar calendar, DST, input tolerance, boundary cases, report quality, polarity/reachability, data integrity, and end-to-end user flows — run automatically by CI
 
@@ -158,7 +158,7 @@ Then:
   <summary>14 regression suites + 8 quality gates (click to expand)</summary>
 
   ```
-  tools/test_engine.js       standalone library audit (130 checks, incl. EoT, summarizeRules, CLI, cross-TZ determinism & diagnostics)
+  tools/test_engine.js       standalone library audit (133 checks, incl. EoT, summarizeRules, CLI, cross-TZ determinism & diagnostics)
   tools/test_lunar.js        lunar calendar (27 checks)
   tools/test_ui.js           UI regression
   tools/test_eval_state.js   strength state machine
@@ -200,7 +200,7 @@ ui/index.html            Single-file offline UI
 engine/engine.dist.js    Standalone engine library (UMD: browser / Node, 107 exports)
 engine/cli.js            Zero-dependency CLI for AI Agents & terminal (--json structured output)
 tools/                   Build / test / quality-audit tooling
-kb/                      Classical texts + rule handbooks + 1001-rule database
+kb/                      Classical texts + rule handbooks + 1005-rule database
 .github/workflows/       CI gate (GitHub Actions: build + regressions + audit)
 .gitattributes           LF line-ending policy (cross-platform consistency)
 ```
@@ -221,7 +221,7 @@ This repository uses a **dual-license** structure:
 
 - **Code** (charting engine / UI logic / build & test scripts / Skill definition): [MIT](LICENSE) — free to use
 - **Data** (`kb/` verdict library & classical-text compilations): [CC BY-NC-SA 4.0](LICENSE-DATA) — Attribution · NonCommercial · ShareAlike (classical texts are public domain and freely quotable)
-- **Composite artifacts** (`ui/index.html`, `engine/engine.dist.js`): **within a single file, the code portion is MIT while the 1001 inlined rule entries are CC BY-NC-SA 4.0**. Downloading or referencing these two files does not grant a commercial license to the rule data.
+- **Composite artifacts** (`ui/index.html`, `engine/engine.dist.js`): **within a single file, the code portion is MIT while the 1005 inlined rule entries are CC BY-NC-SA 4.0**. Downloading or referencing these two files does not grant a commercial license to the rule data.
 
 > **Commercial boundary**: **Benchu** is the author's own commercial product (the author retains full rights to their own code and data); **third-party** use of this repository still follows the dual license above (MIT for code / CC BY-NC-SA 4.0 for data). For commercial licensing, contact the author.
 >

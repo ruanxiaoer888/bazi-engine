@@ -37,7 +37,7 @@ TPL = r"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<!-- 许可：本文件代码部分为 MIT（见 LICENSE）；其中内联的断语数据（RULES，1001 条）为 CC BY-NC-SA 4.0（见 LICENSE-DATA），商业使用需另行取得授权 -->
+<!-- 许可：本文件代码部分为 MIT（见 LICENSE）；其中内联的断语数据（RULES，1005 条）为 CC BY-NC-SA 4.0（见 LICENSE-DATA），商业使用需另行取得授权 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#07070d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2307070d' stroke='%23c9a35f' stroke-width='2'/%3E%3Cpath d='M16 2a14 14 0 0 1 0 28z' fill='%23c9a35f'/%3E%3Ccircle cx='16' cy='8' r='3.5' fill='%2307070d'/%3E%3Ccircle cx='16' cy='24' r='3.5' fill='%23c9a35f'/%3E%3C/svg%3E">
@@ -3646,7 +3646,7 @@ DIST_TPL = """/* bazi-engine 独立引擎库 —— 由 tools/build_ui.py 自动
  * 无 DOM 依赖。浏览器与 Node 双端可用：
  *   浏览器：<script src="engine.dist.js"></script> → window.BaziEngine
  *   Node：  const BaziEngine = require('./engine.dist.js');
- * 许可：代码部分为 MIT（见 LICENSE）；本文件内联的 RULES 断语数据（1001 条）为 CC BY-NC-SA 4.0（见 LICENSE-DATA）。
+ * 许可：代码部分为 MIT（见 LICENSE）；本文件内联的 RULES 断语数据（1005 条）为 CC BY-NC-SA 4.0（见 LICENSE-DATA）。
  *       取得本文件不等于获得断语数据的商用许可，商业使用需另行取得授权。
  */
 (function(root, factory){
