@@ -3,6 +3,7 @@
 一个开箱即用的八字排盘与命理分析 Skill：输入出生信息，自动排出四柱八字、大运流年，并参照经典命理典籍给出带出处的专业解读。
 
 [![GitHub Stars](https://img.shields.io/github/stars/ruanxiaoer888/bazi-engine?style=flat-square&label=Stars&color=blue)](https://github.com/ruanxiaoer888/bazi-engine)
+[![Release](https://img.shields.io/github/v/release/ruanxiaoer888/bazi-engine?style=flat-square&label=Release&color=brightgreen)](https://github.com/ruanxiaoer888/bazi-engine/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/ruanxiaoer888/bazi-engine/ci.yml?style=flat-square&label=CI)](https://github.com/ruanxiaoer888/bazi-engine/actions)
 [![License](https://img.shields.io/badge/License-MIT%2FCC--BY--NC--SA%204.0-blue?style=flat-square)](LICENSE)
 [![SkillHub](https://img.shields.io/badge/SkillHub-%E5%B7%B2%E4%B8%8A%E6%9E%B6-purple?style=flat-square)](https://skillhub.cn)
@@ -49,33 +50,6 @@
   <em>开源 · 节气精确切分 · 本地零依赖 · 1005 条古籍溯源断语</em>
 </p>
 
-## 产品生态
-
-| | 项目 | 说明 |
-|---|---|---|
-| 🧩 | **bazi-engine**（本仓库） | 开源排盘引擎底座：Skill + 单文件 UI + 独立 JS 库（**代码 MIT / 数据 CC BY-NC-SA 4.0**），面向开发者与命理师 |
-| 📦 | **Skill 市场分发** | 已上架 [ClawHub](https://clawhub.ai/ruanxiaoer888/skills/baizi-engine)（OpenClaw 官方市场）与 [SkillHub](https://skillhub.cn)（腾讯），AI 助手一键安装即用 |
-| 🚀 | **[本初](https://benchu.xiaoerpro.com/)** | 作者自有的 C 端在线产品：AI 八字报告（排盘 / 合婚 / 流年），付费解锁，微信支付 |
-
-**开源 → 商业闭环**：引擎开源于 GitHub 供社区使用与二次开发；C 端产品「本初」是作者自有的商业落地，与引擎共用同一确定性排盘内核。**C 端作为权利人可自用同一内核与数据**（作者对自有代码与数据享有完整权利）；**第三方**使用本仓库仍受双许可约束：代码 MIT、数据 [CC BY-NC-SA 4.0](LICENSE-DATA)，商业使用需另行取得授权。开源获得社区打磨，产品验证商业价值，互相成就。
-
-<p align="center">
-  <img src="assets/screenshots/benchu/paipan.png" alt="本初 · 排盘结果页" width="700"/>
-  <br/>
-  <em>排盘结果：四柱命盘 + 五行能量 + 人格解读（以示例命盘展示）</em>
-</p>
-<p align="center">
-  <img src="assets/screenshots/benchu/hehun.png" alt="本初 · 双人匹配" width="460"/>
-  <img src="assets/screenshots/benchu/year.png" alt="本初 · 年度能量趋势" width="460"/>
-  <br/>
-  <em>双人匹配（合婚评分）· 年度能量趋势（逐月提醒）</em>
-</p>
-<p align="center">
-  <img src="assets/screenshots/benchu/insight.png" alt="本初 · 六维人格图谱" width="700"/>
-  <br/>
-  <em>深度报告示例：六维人格图谱（决策力 / 坚韧性等量化评估）</em>
-</p>
-
 ## 快速开始
 
 ### 👤 普通用户 —— 直接体验
@@ -112,7 +86,7 @@ const c = BaziEngine.paipan('李明远', '男', 1990, 5, 15, d.hh, d.mm, '广州
 console.log(c.yg, c.mg, c.dg, c.hg); // 庚午 辛巳 庚辰 庚辰
 ```
 
-核心 API：`paipan`（排盘）/ `paipanStrict`（排盘，参数非法时抛错）/ `matchRules`（断语匹配）/ `validateCtx`（ctx 体检）/ `applyDst`（夏令时校正）/ `lunarToSolar`（农历转阳历）/ `calcShenSha`（神煞）/ `getDaYun`（大运）等。
+核心 API：`paipan`（排盘）/ `paipanStrict`（排盘，参数非法时抛错）/ `matchRules`（断语匹配）/ `summarizeRules`（断语分层摘要，按置信度与特异性精选每类 Top N）/ `validateCtx`（ctx 体检）/ `applyDst`（夏令时校正）/ `equationOfTime`（均时差）/ `lunarToSolar`（农历转阳历）/ `calcShenSha`（神煞）/ `getDaYun`（大运）等。
 
 **排盘失败怎么拿到原因（v1.3.12 起）**：`paipan()` 沿用旧契约——参数非法时返回 `null`（浏览器同时弹窗提示，不再静默）；失败原因通过 `getLastError()` 读取，返回 `{code, message, detail}`：
 
@@ -190,6 +164,33 @@ const cats = BaziEngine.matchRules(ctx);   // 缺字段会抛可读错误，而�
 
 **A：** 展开流日分析：逐日标注冲合日柱、喜用忌神日，汇总本月关键日，给出"冲日宜静守、合日宜社交"的建议。
 
+## 产品生态
+
+| | 项目 | 说明 |
+|---|---|---|
+| 🧩 | **bazi-engine**（本仓库） | 开源排盘引擎底座：Skill + 单文件 UI + 独立 JS 库（**代码 MIT / 数据 CC BY-NC-SA 4.0**），面向开发者与命理师 |
+| 📦 | **Skill 市场分发** | 已上架 [ClawHub](https://clawhub.ai/ruanxiaoer888/skills/baizi-engine)（OpenClaw 官方市场）与 [SkillHub](https://skillhub.cn)（腾讯），AI 助手一键安装即用 |
+| 🚀 | **[本初](https://benchu.xiaoerpro.com/)** | 作者自有的 C 端在线产品：AI 八字报告（排盘 / 合婚 / 流年），付费解锁，微信支付 |
+
+**开源 → 商业闭环**：引擎开源于 GitHub 供社区使用与二次开发；C 端产品「本初」是作者自有的商业落地，与引擎共用同一确定性排盘内核。**C 端作为权利人可自用同一内核与数据**（作者对自有代码与数据享有完整权利）；**第三方**使用本仓库仍受双许可约束：代码 MIT、数据 [CC BY-NC-SA 4.0](LICENSE-DATA)，商业使用需另行取得授权。开源获得社区打磨，产品验证商业价值，互相成就。
+
+<p align="center">
+  <img src="assets/screenshots/benchu/paipan.png" alt="本初 · 排盘结果页" width="700"/>
+  <br/>
+  <em>排盘结果：四柱命盘 + 五行能量 + 人格解读（以示例命盘展示）</em>
+</p>
+<p align="center">
+  <img src="assets/screenshots/benchu/hehun.png" alt="本初 · 双人匹配" width="460"/>
+  <img src="assets/screenshots/benchu/year.png" alt="本初 · 年度能量趋势" width="460"/>
+  <br/>
+  <em>双人匹配（合婚评分）· 年度能量趋势（逐月提醒）</em>
+</p>
+<p align="center">
+  <img src="assets/screenshots/benchu/insight.png" alt="本初 · 六维人格图谱" width="700"/>
+  <br/>
+  <em>深度报告示例：六维人格图谱（决策力 / 坚韧性等量化评估）</em>
+</p>
+
 ## 技术说明
 
 - **UI**：`ui/index.html` — 单文件离线（零外部依赖），内置 206 年节气数据 + 1005 条断语
@@ -205,7 +206,7 @@ const cats = BaziEngine.matchRules(ctx);   // 缺字段会抛可读错误，而�
   tools/test_ui.js           UI 功能回归
   tools/test_eval_state.js   旺衰状态机
   tools/test_p1_fixes.js     P1 修复回归
-  tools/verify_sleep_rules.js 十二长生规则
+  tools/verify_sleep_rules.js 58 条面板模板规则接入（大运/流月/流年/合婚）
   tools/verify_ux_e2e.js     端到端用户视角
   tools/test_dst.js          夏令时（41 项，含 applyDst 分钟透传与真太阳时联调）
   tools/test_liuri_v2.js     流日分析
@@ -220,12 +221,13 @@ const cats = BaziEngine.matchRules(ctx);   // 缺字段会抛可读错误，而�
   tools/check_content_lexicon.py 内容合规词表（绝对化 / 恐吓性 / 健康兜底 / 性别对冲）
   tools/check_compliance_equivalence.js 合规软化版等价性（C 端产物标识与命中结果不得被软化改动）
   tools/check_data_integrity.js  数据表完整性（724 城经度自解析+权威坐标 / 农历表结构+逐月递推 / 206 年节气）
+  tools/check_repo_hygiene.py  公开仓库卫生门禁（阻断内部文档/本机路径/私钥入库）
   tools/build_release_zip.py --check 交付包契约（根文件齐全 / 禁入合规派生件 / 拒 docx 提取件）
   ```
   </details>
 - **CI 门禁**：`.github/workflows/ci.yml`（GitHub Actions）在每次 push / PR 时自动构建 UI 与引擎 dist、校验断语库 JSON、跑 14 套回归 + 8 道门禁（仓库卫生 / 内容词表 / 同条件多规则 / 同条件极性 / 可达性 / 数据表完整性 / 交付包契约干跑 / 合规软化等价）+ 命中分布审计，全绿方可合并——质量保障由机器人把关
 - **跨平台一致性**：`.gitattributes` 强制构建产物与数据文件使用 LF 换行（Windows CRLF 曾导致 dist 字节不一致、MD5 无法跨平台对齐），保证本地 / CI / C 端三方字节一致
-- **质检工具**：`audit_hit_distribution.js`（命中分布审查）、`check_dup_hits.js`（重复命中检测）、`check_conflicts.js`（反义矛盾检测）、`check_reachability.js`（可达性）、`check_same_condition.js`（同条件互斥）、`check_compliance_equivalence.js`（C 端软化版与 dist 行为等价）、`check_data_integrity.js`（城市经度 / 农历 / 节气三张表）
+- **质检审计**：`audit_hit_distribution.js`（300 盘固定种子命中分布审查），配合上方折叠清单中的全部 8 道自动化门禁共同把关数据质量
 
 <p align="center">
   <img src="assets/screenshots/promo/flow.png" alt="bazi-engine · 处理链路" width="420"/>

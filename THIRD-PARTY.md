@@ -4,7 +4,7 @@
 > 目的：① 履行上游 MIT 许可的"保留版权声明"义务；② 明确**哪些内容不得转授商业许可**。
 > 维护约定：新增/移除任何第三方来源内容时，必须同步更新本文件。
 
-最后更新：2026-10-11
+最后更新：2026-12-29
 
 ---
 
@@ -60,6 +60,7 @@
 
 > 该表仅提供"真太阳时经度校正"的近似值（精度目标 <0.3°，约 1.2 分钟），不用于任何测绘用途。
 > 若未来将 `CITY_LON` 单独作为数据产品对外授权，需单独核实并标注 GeoNames 的 CC BY 署名。
+> 此外，`engine/engine.dist.js` 中均时差计算（`equationOfTime`）采用公开天文学公式（Spencer/NOAA 简化式），属公有科学公式，不涉及第三方版权。
 
 ---
 
@@ -73,12 +74,14 @@
    `sanming-tonghui.md`、`workflow-full.md`、`yuanhai-ziping.md`。
 3. `HANDOFF.md`、`工作区说明.md`、`docs/`（内部文档，非交付物）
 4. `assets/screenshots/`（含作者个人联系方式素材）
-5. 因第 4 条，**发布包内 `README.md` 的图片链接（`assets/screenshots/contact-card.png`）会失效**；
+5. 内部工作目录与运维工具（同样不随发布包分发）：`kb/04-rules-db/drafts/`、`kb/05-reference/`、`tools/archive/`、`tools/compliance_soften.py`、`tools/publish_clawhub.ps1`、`engine/engine.compliance.js`。
+6. 因第 4 条，**发布包内 `README.md` 的图片链接（`assets/screenshots/contact-card.png`）会失效**；
    包内 README 的联系方式文本（微信 / 公众号）不受影响——这是已知且预期的现象，不是打包缺陷。
 
 > **本条已由构建脚本强制执行（不是纸面声明）**：`tools/build_release_zip.py` 会读取每个 `.md` 文件头部的
 > `来源：…docx` 标注，**自动排除**这类第三方整理件，并在打包后做硬校验——一旦交付包内仍存在此类文件则
-> **构建失败（exit 1）**。因此 `bazi-engine-*.zip`（GitHub Release 附件与 SkillHub 上传包）与本节声明一致；
+> **构建失败（exit 1）**。同时 `tools/publish_clawhub.ps1` 亦已复用 `tools/build_release_zip.py` 同一真源并做落盘硬校验，
+> 保证 GitHub Release、SkillHub 与 ClawHub 三端发布包与本节声明完全一致；
 > 2026-10 风险面扫描曾发现此声明**未被执行**（旧包内含上述 6 个文件），现已修复并加门禁。
 
 
@@ -89,7 +92,8 @@
 以下为作者原创编译成果，是本项目**唯一可对外授权**的标的：
 
 - `kb/04-rules-db/rules.json`：1005 条结构化断语（触发条件 / 结论 / 古籍出处 / 置信度 / 行动建议）
-- 质检流水线（`tools/audit_hit_distribution.js`、`check_conflicts.js`、`check_dup_hits.js` 等）
+- `engine/cli.js`（零依赖 AI Agent CLI）与 `summarizeRules`（断语分层摘要）
+- 质检流水线与 8 道自动化门禁（`tools/audit_hit_distribution.js`、`check_conflicts.js`、`check_dup_hits.js`、`check_polarity.js`、`check_reachability.js`、`check_same_condition.js`、`check_content_lexicon.py`、`check_data_integrity.js`、`check_compliance_equivalence.js`、`check_repo_hygiene.py` 等）
 - 规则条件化编译方法、`suggestion` 行动建议文案、置信度标注
 
 > `kb/04-rules-db/rules.json` 顶层已**内嵌许可标识**（`license` / `license_url` / `copyright` / `license_note` /

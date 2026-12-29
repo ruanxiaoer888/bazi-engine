@@ -3,11 +3,13 @@
 A deterministic, zero-dependency BaZi (Chinese Four Pillars) charting and analysis engine. Feed it a birth date, and it computes the Four Pillars, Luck Cycles (Da Yun), and annual/monthly/daily fortunes with **every reading traced back to a classical text source**.
 
 [![GitHub Stars](https://img.shields.io/github/stars/ruanxiaoer888/bazi-engine?style=flat-square&label=Stars&color=blue)](https://github.com/ruanxiaoer888/bazi-engine)
+[![Release](https://img.shields.io/github/v/release/ruanxiaoer888/bazi-engine?style=flat-square&label=Release&color=brightgreen)](https://github.com/ruanxiaoer888/bazi-engine/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/ruanxiaoer888/bazi-engine/ci.yml?style=flat-square&label=CI)](https://github.com/ruanxiaoer888/bazi-engine/actions)
 [![License](https://img.shields.io/badge/License-MIT%2FCC--BY--NC--SA%204.0-blue?style=flat-square)](LICENSE)
 [![SkillHub](https://img.shields.io/badge/SkillHub-Published-purple?style=flat-square)](https://skillhub.cn)
 [![ClawHub](https://img.shields.io/badge/ClawHub-Published-green?style=flat-square)](https://clawhub.ai/ruanxiaoer888/skills/baizi-engine)
 
+> **简体中文**: [README.md](README.md)  
 > Single-file offline runtime — open in a browser and it works. No API keys, no external services, no build step.  
 > **GitHub**: https://github.com/ruanxiaoer888/bazi-engine  
 > 🚀 **Try it live**: **[Benchu · benchu.xiaoerpro.com](https://benchu.xiaoerpro.com/)** — a consumer web product powered by this engine
@@ -47,33 +49,6 @@ Same birth data in, same chart out — every single time.
   <em>Open source · exact solar-term split · local zero-dependency · 1005 traceable rules with classical citations</em>
 </p>
 
-## Ecosystem
-
-| | Project | Description |
-|---|---|---|
-| 🧩 | **bazi-engine** (this repo) | Open-source engine foundation: Skill + single-file UI + standalone JS library (**MIT for code / CC BY-NC-SA 4.0 for data**), for developers & practitioners |
-| 📦 | **Skill marketplaces** | Live on [ClawHub](https://clawhub.ai/ruanxiaoer888/skills/baizi-engine) (OpenClaw's official marketplace) and [SkillHub](https://skillhub.cn) (Tencent) — one-click install in AI assistants |
-| 🚀 | **[Benchu](https://benchu.xiaoerpro.com/)** | The author's own consumer web product: AI BaZi reports (chart / compatibility / yearly), paid unlock, WeChat Pay |
-
-**Open source → commercial loop**: the engine is open-sourced on GitHub for community use and redevelopment; **Benchu** is the author's own commercial landing built on the same deterministic charting core — **as the rights holder, the consumer product may use the same kernel and data** (the author holds full rights to their own code and data); **third parties** remain bound by the dual license: MIT for code, [CC BY-NC-SA 4.0](LICENSE-DATA) for data, with commercial use requiring separate authorization. Open source gains community polish, the product validates commercial value — each feeds the other.
-
-<p align="center">
-  <img src="assets/screenshots/benchu/paipan.png" alt="Benchu · chart result page" width="700"/>
-  <br/>
-  <em>Chart result: Four Pillars + element energy + personality reading (sample chart)</em>
-</p>
-<p align="center">
-  <img src="assets/screenshots/benchu/hehun.png" alt="Benchu · compatibility" width="460"/>
-  <img src="assets/screenshots/benchu/year.png" alt="Benchu · yearly energy trends" width="460"/>
-  <br/>
-  <em>Compatibility scoring · Yearly energy trends (month-by-month reminders)</em>
-</p>
-<p align="center">
-  <img src="assets/screenshots/benchu/insight.png" alt="Benchu · six-dimension personality radar" width="700"/>
-  <br/>
-  <em>Deep report example: six-dimension personality radar (decision-making / resilience, etc.)</em>
-</p>
-
 ## Quick Start
 
 ### 👤 End users — try it now
@@ -87,8 +62,8 @@ Same birth data in, same chart out — every single time.
 `engine/engine.dist.js` is a standalone UMD library (zero deps, 107 exported APIs), usable in browser or Node, paired with a zero-dependency CLI (`engine/cli.js`) for AI Agents and terminal workflows:
 
 ```bash
-# One-command CLI for AI Agents (supports --solar / --lunar / --shichen / --place / --year / --top / --json)
-node engine/cli.js --solar 1990-05-15 --time 14:30 --gender 男 --place 成都 --year 2026 --json
+# One-command CLI for AI Agents (--gender accepts male/female/男/女; add --no-truesun if birthplace is outside the 724-city table)
+node engine/cli.js --solar 1990-05-15 --time 14:30 --gender male --place 成都 --year 2026 --json
 ```
 
 ```html
@@ -110,7 +85,9 @@ const c = BaziEngine.paipan('李明远', '男', 1990, 5, 15, d.hh, d.mm, '广州
 console.log(c.yg, c.mg, c.dg, c.hg); // 庚午 辛巳 庚辰 庚辰
 ```
 
-Key APIs: `paipan` (charting) / `paipanStrict` (throws on invalid input) / `matchRules` (rule matching) / `validateCtx` (ctx validation) / `getLastError` / `getLastWarning` / `applyDst` (DST correction) / `lunarToSolar` (lunar→solar) / `calcShenSha` (stars) / `getDaYun` (Luck Cycles).
+Key APIs: `paipan` (charting) / `paipanStrict` (throws on invalid input) / `matchRules` (rule matching) / `summarizeRules` (tiered rule summary for AI Agents, ranked by confidence & specificity) / `validateCtx` (ctx validation) / `getLastError` / `getLastWarning` / `applyDst` (DST correction) / `equationOfTime` (Equation of Time) / `lunarToSolar` (lunar→solar) / `calcShenSha` (stars) / `getDaYun` (Luck Cycles).
+
+**Diagnostics & anti-silent-error checks**: `paipan()` returns `null` on invalid input (use `getLastError()` for `{code, message, detail}` or `paipanStrict()` to fail fast), and `getLastWarning()` surfaces non-fatal fallbacks such as `SOLAR_TIME_SKIPPED` when a birthplace is absent from the 724-city longitude table. If you feed a custom chart `ctx` into `matchRules(ctx)`, run `validateCtx(ctx)` first to verify Ten-God alignment and required fields without silent mis-hits.
 
 ### 🤖 AI assistants — use the Skill
 
@@ -148,6 +125,33 @@ Then:
 
 **A:** Day-by-day expansion: clash/combine days against the natal chart, favorable vs unfavorable days, key-day summary — "clash days favor stillness, combine days favor socializing."
 
+## Ecosystem
+
+| | Project | Description |
+|---|---|---|
+| 🧩 | **bazi-engine** (this repo) | Open-source engine foundation: Skill + single-file UI + standalone JS library (**MIT for code / CC BY-NC-SA 4.0 for data**), for developers & practitioners |
+| 📦 | **Skill marketplaces** | Live on [ClawHub](https://clawhub.ai/ruanxiaoer888/skills/baizi-engine) (OpenClaw's official marketplace) and [SkillHub](https://skillhub.cn) (Tencent) — one-click install in AI assistants |
+| 🚀 | **[Benchu](https://benchu.xiaoerpro.com/)** | The author's own consumer web product: AI BaZi reports (chart / compatibility / yearly), paid unlock, WeChat Pay |
+
+**Open source → commercial loop**: the engine is open-sourced on GitHub for community use and redevelopment; **Benchu** is the author's own commercial landing built on the same deterministic charting core — **as the rights holder, the consumer product may use the same kernel and data** (the author holds full rights to their own code and data); **third parties** remain bound by the dual license: MIT for code, [CC BY-NC-SA 4.0](LICENSE-DATA) for data, with commercial use requiring separate authorization. Open source gains community polish, the product validates commercial value — each feeds the other.
+
+<p align="center">
+  <img src="assets/screenshots/benchu/paipan.png" alt="Benchu · chart result page" width="700"/>
+  <br/>
+  <em>Chart result: Four Pillars + element energy + personality reading (sample chart)</em>
+</p>
+<p align="center">
+  <img src="assets/screenshots/benchu/hehun.png" alt="Benchu · compatibility" width="460"/>
+  <img src="assets/screenshots/benchu/year.png" alt="Benchu · yearly energy trends" width="460"/>
+  <br/>
+  <em>Compatibility scoring · Yearly energy trends (month-by-month reminders)</em>
+</p>
+<p align="center">
+  <img src="assets/screenshots/benchu/insight.png" alt="Benchu · six-dimension personality radar" width="700"/>
+  <br/>
+  <em>Deep report example: six-dimension personality radar (decision-making / resilience, etc.)</em>
+</p>
+
 ## Technical Notes
 
 - **Runtime**: `ui/index.html` — single file, zero external dependencies, 206 years of solar-term data + 1005-rule database inlined
@@ -163,7 +167,7 @@ Then:
   tools/test_ui.js           UI regression
   tools/test_eval_state.js   strength state machine
   tools/test_p1_fixes.js     P1 fix regressions
-  tools/verify_sleep_rules.js Twelve Life Stages rules
+  tools/verify_sleep_rules.js 58 panel template rules integration (Da Yun / Liu Yue / Liu Nian / Hehun)
   tools/verify_ux_e2e.js     end-to-end user flows
   tools/test_dst.js          daylight-saving time (41 checks)
   tools/test_liuri_v2.js     day-level analysis
@@ -184,7 +188,7 @@ Then:
   </details>
 - **CI gate**: `.github/workflows/ci.yml` (GitHub Actions) builds the UI + engine dist, validates the rule-database JSON, and runs all 14 regressions + 8 quality gates + a hit-distribution audit on every push / PR — nothing merges until green
 - **Cross-platform consistency**: `.gitattributes` enforces LF line endings on build artifacts & data files (Windows CRLF once made dist bytes differ, breaking MD5 alignment across platforms), keeping local / CI / consumer builds byte-identical
-- **Quality tooling**: `audit_hit_distribution.js` (hit-distribution audit), `check_dup_hits.js` (duplicate-hit detection), `check_conflicts.js` (contradictory-rule detection)
+- **Quality audit**: `audit_hit_distribution.js` (300-chart seeded hit-distribution audit), backed by the 8 automated gates listed above
 
 <p align="center">
   <img src="assets/screenshots/promo/flow.png" alt="bazi-engine · processing pipeline" width="420"/>
