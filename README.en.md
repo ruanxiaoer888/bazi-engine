@@ -31,7 +31,7 @@ Same birth data in, same chart out — every single time.
 - **Element remediation (五行补救)**: favorable gods, seasonal conditioning gods (穷通宝鉴), missing-element suggestions
 - **24 auspicious/inauspicious stars (神煞)** with hit-based display
 - **Three palaces (三式宫位)**: Tai Yuan, Ming Gong, Shen Gong
-- **Traceable readings**: 1000 rules, each citing its classical source (三命通会 / 渊海子平 / 滴天髓 / 子平真诠 / 穷通宝鉴) plus a practical suggestion
+- **Traceable readings**: 1001 rules, each citing its classical source (三命通会 / 渊海子平 / 滴天髓 / 子平真诠 / 穷通宝鉴) plus a practical suggestion
 
 <p align="center">
   <img src="assets/screenshots/final/02_liuri.png" alt="bazi-engine · day-level analysis" width="520"/>
@@ -44,7 +44,7 @@ Same birth data in, same chart out — every single time.
 <p align="center">
   <img src="assets/screenshots/promo/compare.png" alt="bazi-engine vs traditional tools" width="420"/>
   <br/>
-  <em>Open source · exact solar-term split · local zero-dependency · 1000 traceable rules with classical citations</em>
+  <em>Open source · exact solar-term split · local zero-dependency · 1001 traceable rules with classical citations</em>
 </p>
 
 ## Ecosystem
@@ -84,15 +84,15 @@ Same birth data in, same chart out — every single time.
 
 ### 🧑‍💻 Developers — use the engine
 
-`engine/engine.dist.js` is a standalone UMD library (zero deps, 101 exported APIs), usable in browser or Node:
+`engine/engine.dist.js` is a standalone UMD library (zero deps, 105 exported APIs), usable in browser or Node:
 
 ```html
 <!-- Browser -->
 <script src="engine/engine.dist.js"></script>
 <script>
   // Note: gender must be '男' or '女' (Chinese); applyDst rolls back DST (e.g. 1990 China)
-  const d = window.BaziEngine.applyDst(1990, 5, 15, 10);           // {hh: 9, dst: 1}
-  const c = window.BaziEngine.paipan('李明远', '男', 1990, 5, 15, d.hh, 0, '广州市', 'yes');
+  const d = window.BaziEngine.applyDst(1990, 5, 15, 10, 0);        // {y:1990,m:5,d:15,hh:9,mm:0,dst:1}
+  const c = window.BaziEngine.paipan('李明远', '男', 1990, 5, 15, d.hh, d.mm, '广州市', 'yes');
   console.log(c.yg, c.mg, c.dg, c.hg); // 庚午 辛巳 庚辰 庚辰
 </script>
 ```
@@ -100,12 +100,12 @@ Same birth data in, same chart out — every single time.
 ```js
 // Node.js
 const BaziEngine = require('./engine/engine.dist.js');
-const d = BaziEngine.applyDst(1990, 5, 15, 10);
-const c = BaziEngine.paipan('李明远', '男', 1990, 5, 15, d.hh, 0, '广州市', 'yes');
+const d = BaziEngine.applyDst(1990, 5, 15, 10, 0);
+const c = BaziEngine.paipan('李明远', '男', 1990, 5, 15, d.hh, d.mm, '广州市', 'yes');
 console.log(c.yg, c.mg, c.dg, c.hg); // 庚午 辛巳 庚辰 庚辰
 ```
 
-Key APIs: `paipan` (charting) / `matchRules` (rule matching) / `applyDst` (DST correction) / `lunarToSolar` (lunar→solar) / `calcShenSha` (stars) / `getDaYun` (Luck Cycles).
+Key APIs: `paipan` (charting) / `paipanStrict` (throws on invalid input) / `matchRules` (rule matching) / `validateCtx` (ctx validation) / `getLastError` / `getLastWarning` / `applyDst` (DST correction) / `lunarToSolar` (lunar→solar) / `calcShenSha` (stars) / `getDaYun` (Luck Cycles).
 
 ### 🤖 AI assistants — use the Skill
 
@@ -145,31 +145,39 @@ Then:
 
 ## Technical Notes
 
-- **Runtime**: `ui/index.html` — single file, zero external dependencies, 206 years of solar-term data + 1000-rule database inlined
+- **Runtime**: `ui/index.html` — single file, zero external dependencies, 206 years of solar-term data + 1001-rule database inlined
 - **Build**: `tools/build_ui.py` (Python) inlines solar terms + rules into the UI
-- **Verification**: 14 regression suites covering the engine library, lunar calendar, DST, input tolerance, boundary cases, report quality, and end-to-end user flows — run automatically by CI
+- **Verification**: 14 regression suites + 8 quality gates covering the engine library, lunar calendar, DST, input tolerance, boundary cases, report quality, polarity/reachability, data integrity, and end-to-end user flows — run automatically by CI
 
   <details>
-  <summary>14 regression suites (click to expand)</summary>
+  <summary>14 regression suites + 8 quality gates (click to expand)</summary>
 
   ```
-  tools/test_engine.js       toolchain audit (43 checks, standalone lib)
+  tools/test_engine.js       standalone library audit (122 checks, incl. cross-TZ determinism & diagnostics)
   tools/test_lunar.js        lunar calendar (27 checks)
   tools/test_ui.js           UI regression
   tools/test_eval_state.js   strength state machine
   tools/test_p1_fixes.js     P1 fix regressions
   tools/verify_sleep_rules.js Twelve Life Stages rules
   tools/verify_ux_e2e.js     end-to-end user flows
-  tools/test_dst.js          daylight-saving time
+  tools/test_dst.js          daylight-saving time (41 checks)
   tools/test_liuri_v2.js     day-level analysis
   tools/test_liuyue_v2.js    month-level analysis
   tools/verify_edu_rules.js  education rules
   tools/test_xiyong.js       favorable-god rules
   tools/check_conflicts.js   contradiction detection
   tools/check_dup_hits.js    duplicate-hit + duplicate-conclusion gate (incl. rule-id validity)
+  tools/check_same_condition.js       same-condition mutual-exclusion / near-duplicate gate
+  tools/check_polarity.js             same-condition polarity conflict & false-split gate
+  tools/check_reachability.js         rule reachability & panel static-reference gate
+  tools/check_content_lexicon.py      compliance lexicon gate
+  tools/check_compliance_equivalence.js C-end softened build equivalence gate
+  tools/check_data_integrity.js       city longitude / lunar / solar-term integrity gate
+  tools/check_repo_hygiene.py         public repo hygiene gate
+  tools/build_release_zip.py --check  release package contract gate
   ```
   </details>
-- **CI gate**: `.github/workflows/ci.yml` (GitHub Actions) builds the UI + engine dist, validates the rule-database JSON, and runs all 14 regressions + a hit-distribution audit on every push / PR — nothing merges until green
+- **CI gate**: `.github/workflows/ci.yml` (GitHub Actions) builds the UI + engine dist, validates the rule-database JSON, and runs all 14 regressions + 8 quality gates + a hit-distribution audit on every push / PR — nothing merges until green
 - **Cross-platform consistency**: `.gitattributes` enforces LF line endings on build artifacts & data files (Windows CRLF once made dist bytes differ, breaking MD5 alignment across platforms), keeping local / CI / consumer builds byte-identical
 - **Quality tooling**: `audit_hit_distribution.js` (hit-distribution audit), `check_dup_hits.js` (duplicate-hit detection), `check_conflicts.js` (contradictory-rule detection)
 
@@ -186,7 +194,7 @@ skill/SKILL.md           Skill definition (guided interaction + analysis workflo
 ui/index.html            Single-file offline UI
 engine/engine.dist.js    Standalone engine library (UMD: browser / Node)
 tools/                   Build / test / quality-audit tooling
-kb/                      Classical texts + rule handbooks + 1000-rule database
+kb/                      Classical texts + rule handbooks + 1001-rule database
 .github/workflows/       CI gate (GitHub Actions: build + regressions + audit)
 .gitattributes           LF line-ending policy (cross-platform consistency)
 ```
@@ -207,7 +215,7 @@ This repository uses a **dual-license** structure:
 
 - **Code** (charting engine / UI logic / build & test scripts / Skill definition): [MIT](LICENSE) — free to use
 - **Data** (`kb/` verdict library & classical-text compilations): [CC BY-NC-SA 4.0](LICENSE-DATA) — Attribution · NonCommercial · ShareAlike (classical texts are public domain and freely quotable)
-- **Composite artifacts** (`ui/index.html`, `engine/engine.dist.js`): **within a single file, the code portion is MIT while the 1000 inlined rule entries are CC BY-NC-SA 4.0**. Downloading or referencing these two files does not grant a commercial license to the rule data.
+- **Composite artifacts** (`ui/index.html`, `engine/engine.dist.js`): **within a single file, the code portion is MIT while the 1001 inlined rule entries are CC BY-NC-SA 4.0**. Downloading or referencing these two files does not grant a commercial license to the rule data.
 
 > **Commercial boundary**: **Benchu** is the author's own commercial product (the author retains full rights to their own code and data); **third-party** use of this repository still follows the dual license above (MIT for code / CC BY-NC-SA 4.0 for data). For commercial licensing, contact the author.
 >

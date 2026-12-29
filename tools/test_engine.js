@@ -250,5 +250,42 @@ assert('中和 + 真实比肩透干 → career_比肩_中和 命中', biZhong.ha
 assert('N02 不命中 kin_兄弟_比肩得力（旺衰+比肩条件，日干不算）', !n02.has('kin_兄弟_比肩得力'));
 assert('N02 总命中 = 100 条（v1.3.20 实测，去掉 5 条被日干污染的比肩规则）', n02.size === 100, 'size=' + n02.size);
 
+console.log('== v1.3.21 质量收口回归（跨时区 / 取格 / 多柱神煞 / 组合重数）==');
+// ㉚ 跨时区一致性：UTC / Asia/Shanghai / America/New_York 下排盘必须逐字段一致（防宿主夏令时跳变干扰）
+{
+  const { execFileSync } = require('child_process');
+  const path = require('path');
+  const distPath = path.join(__dirname, '..', 'engine', 'engine.dist.js');
+  const probe = `const E=require(${JSON.stringify(distPath)});const out={};for(const [k,y,m,d,h,mi,p] of [['1986',1986,5,4,1,50,'哈尔滨'],['2020',2020,3,8,1,50,'哈尔滨']]){const c=E.paipan(k,'男',y,m,d,h,mi,p,'yes');out[k]={p:c.pillars.join(' '),useH:c.useH,useMin:c.useMin,age:Number(c.dy.startAge.toFixed(6))};}console.log(JSON.stringify(out));`;
+  const rUtc = execFileSync(process.execPath, ['-e', probe], { env: { ...process.env, TZ: 'UTC' } }).toString().trim();
+  const rSh  = execFileSync(process.execPath, ['-e', probe], { env: { ...process.env, TZ: 'Asia/Shanghai' } }).toString().trim();
+  const rNy  = execFileSync(process.execPath, ['-e', probe], { env: { ...process.env, TZ: 'America/New_York' } }).toString().trim();
+  assert('跨时区一致性（UTC === Asia/Shanghai === America/New_York）', rUtc === rSh && rUtc === rNy, rUtc === rSh ? 'NY diff' : 'SH diff');
+}
+// ㉛ getPattern 排除日干（日干不参与透干取格）
+{
+  const pFix = BaziEngine.paipan('PAT', '男', 1950, 11, 15, 4, 0, '', 'no');
+  assert('1950-11-15（庚寅 丁亥 甲寅 丙寅）月令取格为偏印格（非建禄格）', pFix.pattern === '偏印格', 'got=' + pFix.pattern);
+  const pTrue = BaziEngine.paipan('PAT2', '男', 1950, 2, 22, 10, 0, '', 'no'); // 庚寅 戊寅 戊子 丁巳 → 真建禄格
+  assert('反向哨兵：真建禄格盘仍为建禄格', pTrue.pattern === '建禄格', 'got=' + pTrue.pattern);
+}
+// ㉜ calcShenSha 多柱宫位保留（不丢日柱等后序宫位）
+{
+  const ssMulti = BaziEngine.calcShenSha(['甲午', '丁卯', '辛卯', '庚寅'], '男');
+  const th = ssMulti.find(s => s.name === '桃花');
+  assert('calcShenSha 月日同见桃花时同时保留月柱与日柱', th && th.pos.includes('月柱') && th.pos.includes('日柱'), th ? th.pos : 'none');
+  const cTh = BaziEngine.paipan('TH', '男', 1950, 12, 10, 10, 0, '', 'no'); // 庚寅 戊子 己卯 己巳 → 日柱、月柱同见桃花
+  const cThHit = cTh.shenSha.find(s => s.name === '桃花');
+  assert('实盘月日同见桃花时 evalState(桃花, 日支) 为 true', cThHit && cThHit.pos.includes('日柱') && BaziEngine.evalState('桃花', { 位置: '日支' }, cTh) === true, cThHit ? cThHit.pos : 'none');
+}
+// ㉝ 组合键重数计数：combo_七杀_七杀 需天干至少 2 个七杀
+{
+  const cOne = BaziEngine.paipan('Q1', '男', 1950, 1, 10, 10, 0, '', 'no'); // 己丑 丁丑 乙巳 辛巳 → 仅时干 1 个七杀
+  const q1Cnt = cOne.tens.filter(t => t === '七杀').length;
+  assert('单七杀盘不命中 combo_七杀_七杀', q1Cnt === 1 && !(BaziEngine.matchRules(cOne)['十神组合'] || []).some(r => r.id === 'combo_七杀_七杀'), 'q1Cnt=' + q1Cnt);
+  const q2 = BaziEngine.paipan('Q2', '男', 1950, 4, 19, 10, 0, '', 'no'); // 庚寅 庚辰 甲申 己巳 → 年月双七杀
+  assert('双七杀透干盘命中 combo_七杀_七杀', q2.tens.filter(t => t === '七杀').length >= 2 && (BaziEngine.matchRules(q2)['十神组合'] || []).some(r => r.id === 'combo_七杀_七杀'), q2.tens.join(','));
+}
+
 console.log('\n结果: ' + pass + ' PASS, ' + fail + ' FAIL');
 if (fail > 0) process.exit(1);

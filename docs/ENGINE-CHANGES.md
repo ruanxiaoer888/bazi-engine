@@ -12,6 +12,39 @@
 
 ---
 
+## v1.3.21（2026-12-29 · 质量收口：跨时区确定性 / 取格与多柱神煞 / 组合重数 / 面板与 UI 修复）
+
+> **引擎层变更（dist 变化，MD5 `2CBA6912801F15AA148D4ACC0BC5EA47`），影响 C 端：是（中风险，修正多处隐蔽排盘与断语缺陷）**——
+> ① 跨时区排盘确定性（`getDaYun`/`paipan`/`applyDst` 改用 `Date.UTC`）；
+> ② `getPattern()` 排除日干透干自判（修正 6.93% 命盘误判建禄格）及 `specialDetail`/`成格`/`否决`/`runLiuQin` 同源漏排日干；
+> ③ `calcShenSha()` 保留全部命中宫位（修正 52.38% 命盘神煞丢宫位及「日支坐桃花」误漏）；
+> ④ `matchRules` `组合`/`十神组合` 支持重数计数（`combo_七杀_七杀` 误命中率 90.2% → 0%）；
+> ⑤ 唤醒 3 条面板死规则（`liunian_流年天喜照`/`hehun_中等_用神冲突`/`hehun_注意_比劫过重`）+ 合婚对称/当前大运修复 + UI 判空/调候日主/SVG 修正 + Python 工具 Windows UTF-8 兼容；
+> ⑥ `check_reachability.js` 新增面板规则静态引用门禁、`test_engine.js` 新增跨时区等回归（115 → **122** 项）。`rules.json` **未变**（1001 条）。
+
+| 项 | 值 |
+|---|---|
+| dist MD5 | `2CBA6912801F15AA148D4ACC0BC5EA47` |
+| ui/index.html MD5 | `E81964671DFC9394E17214461CA36826` |
+| compliance 版 MD5 | `87E1367AB6B289725949ECC72F001ABB` |
+| rules.json MD5 | `313D3B9650A721E9E0F93D44DB0CC8CB`（**未变**） |
+| skill/SKILL.md MD5 | `600D1832EAA3B687E2F299FD856EFDAF` |
+| tools/build_ui.py MD5 | `EAD40175EDC806F2640A304F47064506` |
+| tools/test_engine.js MD5 | `C44949980E85E296596A974C4867F21B`（115 → **122** 项） |
+| tools/check_reachability.js MD5 | `A361EEAF76EE0C7F12DED2BD183AB027`（新增面板规则静态引用门禁） |
+| tools/verify_ux_e2e.js MD5 | `55CDBBBE0FB85DE02F557DAF0952B299` |
+| 影响 C 端 | **是（中风险）**：跨时区真太阳时与大运不再随服务器时区漂移；6.93% 命盘格局修正；52.38% 命盘神煞宫位补全；`combo_七杀_七杀` 仅真双七杀命中 |
+
+### 变更明细
+
+1. **跨时区确定性（P0）**：`getDaYun` 出生/节气差、`paipan` 日期校验与真太阳时计算、`applyDst` 跨日回退统一使用 `Date.UTC`（`solarInfo.time` 保留本地 wall-clock `Date` 兼容既有调用方，另附 `y/m/d/hh/mm` 字段）。`TZ=UTC` / `Asia/Shanghai` / `America/New_York` 实测完全一致。
+2. **月令取格与同源日干排除（P0）**：`getPattern()` 只查年/月/时三干；同步补齐 `specialDetail` 从格统计、`evalState('成格')`、`matchRules` `'否决'` 及 `runLiuQin()` 兄弟宫计数与宫位展示。
+3. **神煞多柱宫位保留（P0）**：新增内部 `posAllOfToken()` 收集全部命中柱（保留原导出 `posOfToken` 契约不变），解决 `日支坐桃花` 在月日同见桃花时被月柱遮蔽的问题。
+4. **`组合` 重数匹配（P0）**：`matchRules` 的 `组合`/`十神组合` 按多重集频次匹配，修复 `combo_七杀_七杀` 单七杀误命中。
+5. **面板/合婚/UI/工具修复（P1）**：`runLiu` 接入红鸾对冲位天喜照命；`analyzeHe` 改当前年份大运同步、双向对称用神互补、去除 `total>=85` 误推天地鸳鸯合、接入用神冲突与比劫过重；`generate`/`runHe`/`readHe` 补 `null` 防护；`renderTiaohou` 修日主干名显示；`drawBalance` / `drawDayunTrend` 修复 SVG 裁切与弧线重叠；5 个 Python 脚本统一配置 UTF-8 stdout/stderr。
+
+---
+
 ## v1.3.20（2026-10-18 · `十神` 键排除日干：10 条"比肩"规则不再对每张盘恒真）
 
 > **引擎层变更（dist 变化，MD5 `3173B1229014131E642AE12384F7F308`），影响 C 端：是（中风险，仅比肩类断语）**——
@@ -29,7 +62,7 @@
 | tools/build_ui.py MD5 | `C1B537E20292176EAA300F055CFAB2BA` |
 | tools/test_engine.js MD5 | `423DB003603BAB28667A3566529D0BD1`（105 → **115** 项） |
 | tools/test_eval_state.js MD5 | `AEFD197F3C90A5D1102095E41DABF609`（新增 3 条防回归断言） |
-| kb/README.md MD5 | `D36696F3436EEEB4824195DBFE80831B`（「组合键口径」扩到 `十神` 键与 `状态` 计数） |
+| kb/README.md MD5 | `61079F3368F2AC2CD3D08DE1F6B7859B`（「组合键口径」扩到 `十神` 键与 `状态` 计数；原误记为 v1.3.19 的 `D36696...`，v1.3.21 更正） |
 | 发布包 | `bazi-engine-v1.3.20.zip`（667,704 B / 51 项；MD5 `20BA3A174807FAC1318A9725F9234D66`，可复现） |
 | 影响 C 端 | **是（中风险）**：10 条含"比肩"的规则命中率大幅下降（见下表），单盘平均命中 128.86 → 126.31；数据文件无需换 |
 

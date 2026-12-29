@@ -33,6 +33,11 @@ import os
 import re
 import sys
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 # 精确串优先（长→短），词级兜底
 REPLACEMENTS = [
     ('流年冲命宫', '年度冲命宫'),
