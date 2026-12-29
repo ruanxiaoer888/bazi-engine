@@ -18,7 +18,7 @@ Most "AI fortune-telling" products let a large language model *guess* the chart 
 
 - Year pillar split at the exact **Li Chun (立春) instant**, month pillar at **solar term instants** — computed from 206 years (1895–2100) of pre-verified solar-term data
 - Day pillar via a fixed sexagenary-cycle recursion from a canonical reference date
-- Late Zi hour (23:00+) day-rollover, true solar time correction, and Da Yun onset to the exact birth hour
+- Late Zi hour (23:00+) day-rollover, true solar time correction (longitude + Equation of Time), and Da Yun onset to the exact birth hour
 
 Same birth data in, same chart out — every single time.
 
@@ -84,7 +84,12 @@ Same birth data in, same chart out — every single time.
 
 ### 🧑‍💻 Developers — use the engine
 
-`engine/engine.dist.js` is a standalone UMD library (zero deps, 105 exported APIs), usable in browser or Node:
+`engine/engine.dist.js` is a standalone UMD library (zero deps, 107 exported APIs), usable in browser or Node, paired with a zero-dependency CLI (`engine/cli.js`) for AI Agents and terminal workflows:
+
+```bash
+# One-command CLI for AI Agents (supports --solar / --lunar / --shichen / --place / --year / --top / --json)
+node engine/cli.js --solar 1990-05-15 --time 14:30 --gender 男 --place 成都 --year 2026 --json
+```
 
 ```html
 <!-- Browser -->
@@ -153,7 +158,7 @@ Then:
   <summary>14 regression suites + 8 quality gates (click to expand)</summary>
 
   ```
-  tools/test_engine.js       standalone library audit (122 checks, incl. cross-TZ determinism & diagnostics)
+  tools/test_engine.js       standalone library audit (130 checks, incl. EoT, summarizeRules, CLI, cross-TZ determinism & diagnostics)
   tools/test_lunar.js        lunar calendar (27 checks)
   tools/test_ui.js           UI regression
   tools/test_eval_state.js   strength state machine
@@ -192,7 +197,8 @@ Then:
 ```
 skill/SKILL.md           Skill definition (guided interaction + analysis workflow)
 ui/index.html            Single-file offline UI
-engine/engine.dist.js    Standalone engine library (UMD: browser / Node)
+engine/engine.dist.js    Standalone engine library (UMD: browser / Node, 107 exports)
+engine/cli.js            Zero-dependency CLI for AI Agents & terminal (--json structured output)
 tools/                   Build / test / quality-audit tooling
 kb/                      Classical texts + rule handbooks + 1001-rule database
 .github/workflows/       CI gate (GitHub Actions: build + regressions + audit)

@@ -6,7 +6,7 @@ description: >
   适用场景：用户想算八字、看命盘、测运势、查合婚、补五行、看神煞、看流年，或提到"算命/四柱/命理/bazi/fortune"。
   即使只提"算命""八字"而未明确说用 skill，也应启用本 skill。
   本 Skill 采用双许可：代码 MIT / 数据 CC BY-NC-SA 4.0（详见仓库 LICENSE / LICENSE-DATA）。
-version: 1.3.21
+version: 1.3.22
 tags: [八字, 命理, 四柱, 排盘, 运势, bazi, fortune]
 category: 传统文化/命理占卜
 platforms: [WorkBuddy, QClaw, ima]
@@ -22,8 +22,9 @@ license-data: CC-BY-NC-SA-4.0
 ## 核心原则（不可违背）
 
 1. **排盘确定性**：四柱、大运、流年必须用代码/查表计算，绝不用 LLM 心算。
-   已提供确定性排盘实现 `ui/index.html`（单文件离线，节气精确时刻切分年/月柱、日柱基准递推、晚子时、真太阳时校正、大运推算），可直接用浏览器打开验证；
-   或在无 HTML 环境时，严格按 `kb/` 规则逐步推算并展示过程。
+   - **AI Agent / 命令行优先**：直接执行 `node engine/cli.js --solar YYYY-MM-DD --time HH:MM --gender 男|女 --place 城市 --json`（农历用 `--lunar YYYY-MM-DD [--leap]`，只知时辰用 `--shichen 地支`，附加流年用 `--year YYYY`），一步获取确定性四柱、真太阳时（含经度差与均时差）、神煞、大运、五行补救与按置信度/特异性精选的断语摘要（`summarizeRules`，默认每类 Top 3，不淹没上下文）。
+   - **浏览器可视化**：直接打开单文件离线的 `ui/index.html`（节气精确时刻切分年/月柱、日柱基准递推、晚子时、真太阳时经度差+均时差校正、大运推算）。
+   - 无代码执行环境时，再严格按 `kb/` 规则逐步推算并展示过程。
 2. **论命有典**：每条关键判断必须标注出处，如"正月甲木先丙后癸（古籍原文）"。
    不允许凭"语感"下断语。
 3. **克制建设性**：避免极端/恐吓性断语，保持中性、积极、引导性语气。
@@ -54,7 +55,8 @@ license-data: CC-BY-NC-SA-4.0
 - `kb/04-rules-db/rules-template.json` — 断语库 schema 与示例（编写新规则时参考）
 - （仅本仓库可读，**不随发布包分发**）`kb/05-reference/viz-spec.md` — SVG 图表设计标准（排盘表/五行图/十神关系图等），含配色方案与渲染示例
 - （仅本仓库可读，**不随发布包分发**）`kb/05-reference/prompt-template.md` — 八字+紫微+面相+手相四法合一完整提示词（当前项目仅实现八字部分，余为未来扩展参考）
-- `tools/build_ui.py` — 构建单文件 `ui/index.html`（注入 jieqi.json + 断语库）
+- `engine/cli.js` — 零依赖命令行排盘入口（面向 AI Agent 与终端开发者，支持 `--solar`/`--lunar`/`--shichen`/`--place`/`--year`/`--top`/`--json`，调用 `engine/engine.dist.js` 输出结构化排盘与 `summarizeRules` 断语摘要）
+- `tools/build_ui.py` — 构建单文件 `ui/index.html`（注入 jieqi.json + 断语库）与 `engine/engine.dist.js`（107 项导出 API，含真太阳时均时差 `equationOfTime` 与断语摘要 `summarizeRules`）
 - `tools/gen_rules.py` — 批量扩充断语库（修改后重跑 build_ui.py）
 - `tools/test_ui.js` — node 校验脚本（四柱/晚子时/立春界/藏干五行/断语/流年/合婚/纳音/神煞/五行补救/十神真值表）
 - `tools/test_eval_state.js` — evalState 状态条件引擎回归测试（状态条件真判断/字段引用/文本逻辑）

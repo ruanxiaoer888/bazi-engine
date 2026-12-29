@@ -12,6 +12,27 @@
 
 ---
 
+## v1.3.22（2026-12-29 · AI Agent 体验与精度升级：零依赖 CLI / 断语分层摘要 / 真太阳时均时差）
+
+> **引擎层变更（dist 变化，MD5 `10327846D9C7DEE46FE8EBC2F8402AC1`），影响 C 端：是（真太阳时叠加均时差 EoT，临界时辰精度提升；新增 2 个向后兼容只读 API）**——
+> ① **真太阳时补齐均时差（Equation of Time）**：新增导出 `equationOfTime(date)`（Spencer/NOAA 简化天文公式，全年误差 <0.5 分钟，UTC 序日计算跨时区确定），`solarCorrection(place, bjTime, opts)` 默认叠加均时差（`useEot: false` 可关闭）并拆出 `lonDiffMin` / `eotMin` / `diffMin`；UI 透明展示经度差与均时差拆分。
+> ② **断语分层摘要**：新增导出 `summarizeRules(matched, opts)`，按「置信度优先 → 条件特异性（条件键数）优先 → 同文案去重」每类精选 Top N 主断语，不改动 `matchRules()` 全量契约。
+> ③ **零依赖 AI Agent CLI**：新增 `engine/cli.js`（支持 `--solar`/`--lunar`/`--leap`/`--time`/`--shichen`/`--place`/`--year`/`--top`/`--all-rules`/`--json`），供 Claude Code / Codex / OpenClaw 一条命令获取确定性结构化排盘与精选断语。
+> ④ `test_engine.js` 扩展至 **130** 项（覆盖均时差四季极值、`useEot` 开关、`summarizeRules`、`cli.js` 阳历/农历/时辰/错误码全链路）。`rules.json` **未变**（1001 条）。
+
+| 项 | 值 |
+|---|---|
+| dist MD5 | `10327846D9C7DEE46FE8EBC2F8402AC1` |
+| ui/index.html MD5 | `15984746B3EB46BF8BC380AE5BF74DDD` |
+| engine/cli.js MD5 | `E8CCA276BD6211AA7519C23F2A3BC43D` |
+| compliance 版 MD5 | `A796608B29315B2DC0DD2FD898E203F1` |
+| rules.json MD5 | `313D3B9650A721E9E0F93D44DB0CC8CB`（**未变**） |
+| 导出 API 数 | 105 → **107**（新增 `equationOfTime`、`summarizeRules`） |
+| `test_engine.js` | 122 → **130** 项 |
+| 影响 C 端 | **是（低风险、正向提升）**：真太阳时由地方平太阳时升级为含均时差的真太阳时（全年最多修正 -14.6 ~ +16.4 分钟）；`solarInfo` 新增 `lonDiffMin`/`eotMin` 字段，原有字段完全兼容 |
+
+---
+
 ## v1.3.21（2026-12-29 · 质量收口：跨时区确定性 / 取格与多柱神煞 / 组合重数 / 面板与 UI 修复）
 
 > **引擎层变更（dist 变化，MD5 `2CBA6912801F15AA148D4ACC0BC5EA47`），影响 C 端：是（中风险，修正多处隐蔽排盘与断语缺陷）**——

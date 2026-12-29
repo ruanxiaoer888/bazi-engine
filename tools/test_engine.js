@@ -40,7 +40,7 @@ assert('跨天回退一日', d3.d===12 && d3.hh===23);
 
 console.log('== 真太阳时 ==');
 const gz = BaziEngine.paipan('广州人','男',1990,1,1,10,0,'广州市','yes');
-assert('广州校正后约09:33', gz.solarInfo.time.getHours()===9 && gz.solarInfo.time.getMinutes()>=30 && gz.solarInfo.time.getMinutes()<=36);
+assert('广州校正后约09:29（含均时差）', gz.solarInfo.time.getHours()===9 && gz.solarInfo.time.getMinutes()>=27 && gz.solarInfo.time.getMinutes()<=32);
 
 console.log('== 流年深度规则 ==');
 const deep = BaziEngine.analyzeLiuDeep(c1, '甲', '辰', '庚午');
@@ -285,6 +285,41 @@ console.log('== v1.3.21 质量收口回归（跨时区 / 取格 / 多柱神煞 /
   assert('单七杀盘不命中 combo_七杀_七杀', q1Cnt === 1 && !(BaziEngine.matchRules(cOne)['十神组合'] || []).some(r => r.id === 'combo_七杀_七杀'), 'q1Cnt=' + q1Cnt);
   const q2 = BaziEngine.paipan('Q2', '男', 1950, 4, 19, 10, 0, '', 'no'); // 庚寅 庚辰 甲申 己巳 → 年月双七杀
   assert('双七杀透干盘命中 combo_七杀_七杀', q2.tens.filter(t => t === '七杀').length >= 2 && (BaziEngine.matchRules(q2)['十神组合'] || []).some(r => r.id === 'combo_七杀_七杀'), q2.tens.join(','));
+}
+
+console.log('== v1.3.22 回归（均时差 / summarizeRules / engine CLI）==');
+// ㉞ 均时差四季极值 + solarCorrection useEot 开关
+{
+  const eFeb = BaziEngine.equationOfTime(new Date(Date.UTC(2026, 1, 11)));
+  const eNov = BaziEngine.equationOfTime(new Date(Date.UTC(2026, 10, 3)));
+  assert('equationOfTime 2月极小约-14.6分、11月极大约+16.4分', eFeb < -13 && eFeb > -16 && eNov > 15 && eNov < 17.5, `feb=${eFeb},nov=${eNov}`);
+  const tNov = new Date(Date.UTC(2026, 10, 3, 12, 0));
+  const cWith = BaziEngine.solarCorrection('北京市', tNov);
+  const cNo   = BaziEngine.solarCorrection('北京市', tNov, { useEot: false });
+  assert('solarCorrection 默认含均时差且 lonDiffMin+eotMin=diffMin', cWith.found && Math.abs((cWith.lonDiffMin + cWith.eotMin) - cWith.diffMin) < 0.05 && cWith.eotMin > 15);
+  assert('solarCorrection({useEot:false}) 关闭均时差时 eotMin=0', cNo.found && cNo.eotMin === 0 && cNo.diffMin === cNo.lonDiffMin);
+}
+// ㉟ summarizeRules 断语分层摘要（不改原 matchRules，每类限量且去重）
+{
+  const m = BaziEngine.matchRules(c1);
+  const rawTotal = Object.values(m).reduce((s, a) => s + a.length, 0);
+  const sum = BaziEngine.summarizeRules(m, { perCat: 2, maxTotal: 12 });
+  assert('summarizeRules totalMatched 与 matchRules 总数一致且精简输出', sum.totalMatched === rawTotal && sum.totalSelected < rawTotal && sum.highlights.length <= 12);
+  const maxPerCat = Math.max(...Object.values(sum.categories).map(c => c.selected.length));
+  assert('summarizeRules 每类条数不超过 perCat=2', maxPerCat <= 2, 'max=' + maxPerCat);
+}
+// ㊱ engine/cli.js 端到端测试（阳历/农历/时辰+流年/错误码）
+{
+  const { execFileSync, spawnSync } = require('child_process');
+  const path = require('path');
+  const cliPath = path.join(__dirname, '..', 'engine', 'cli.js');
+  const out1 = JSON.parse(execFileSync(process.execPath, [cliPath, '--solar', '1990-05-15', '--time', '14:30', '--gender', '男', '--place', '成都', '--year', '2026', '--top', '2', '--json']).toString());
+  assert('cli.js 阳历+成都真太阳时+流年 JSON 完整', out1.ok === true && out1.solarInfo && out1.solarInfo.found && typeof out1.solarInfo.eotMin === 'number' && out1.liunian && out1.liunian.year === 2026 && out1.rulesSummary.perCat === 2);
+  const out2 = JSON.parse(execFileSync(process.execPath, [cliPath, '--lunar', '1990-04-21', '--shichen', '未', '--gender', '女', '--json']).toString());
+  assert('cli.js 农历+时辰模式 JSON 正常且跳过真太阳时', out2.ok === true && out2.input.solar === '1990-05-15' && out2.input.shichen === '未' && out2.solarInfo === null);
+  const bad = spawnSync(process.execPath, [cliPath, '--solar', '1990-02-30', '--time', '10:00', '--gender', '男', '--json'], { encoding: 'utf8' });
+  const badJson = JSON.parse((bad.stdout || '{}').trim());
+  assert('cli.js 非法日期返回非零退出码与 ok:false JSON', bad.status === 1 && badJson.ok === false && /INVALID_DATE/.test(badJson.error));
 }
 
 console.log('\n结果: ' + pass + ' PASS, ' + fail + ' FAIL');

@@ -20,7 +20,7 @@
 
 - 年柱精确到**立春时刻**，月柱精确到**节气时刻**（基于 206 年 1895–2100 预验证节气数据）
 - 日柱按固定六十甲子递归，从规范基准日推算
-- 晚子时（23:00+）翻日、真太阳时校正、大运精确至出生时刻
+- 晚子时（23:00+）翻日、真太阳时校正（经度差 + 均时差）、大运精确至出生时刻
 
 **同一出生数据，永远排出同一张盘。**
 
@@ -86,7 +86,12 @@
 
 ### 🧑‍💻 开发者 —— 接入引擎
 
-`engine/engine.dist.js` 是独立的 UMD 引擎库（零依赖，导出 105 个 API），浏览器 / Node 双端可用：
+`engine/engine.dist.js` 是独立的 UMD 引擎库（零依赖，导出 107 个 API），浏览器 / Node 双端可用；亦附带零依赖命令行入口 `engine/cli.js`（面向 AI Agent 与终端开发者，加 `--json` 一键输出结构化排盘与 `summarizeRules` 断语摘要）：
+
+```bash
+# AI Agent / 终端一键排盘（支持 --solar / --lunar / --shichen / --place / --year / --top / --json）
+node engine/cli.js --solar 1990-05-15 --time 14:30 --gender 男 --place 成都 --year 2026 --json
+```
 
 ```html
 <!-- 浏览器 -->
@@ -195,7 +200,7 @@ const cats = BaziEngine.matchRules(ctx);   // 缺字段会抛可读错误，而�
   <summary>14 套回归脚本 + 8 道门禁清单（点击展开）</summary>
 
   ```
-  tools/test_engine.js       引擎库直测（122 项：排盘/断语/神煞/大运/夏令时/真太阳时/跨时区一致性/排盘失败可读诊断）
+  tools/test_engine.js       引擎库直测（130 项：排盘/断语/神煞/大运/夏令时/真太阳时均时差/跨时区一致性/summarizeRules/CLI）
   tools/test_lunar.js        农历模块（27 项）
   tools/test_ui.js           UI 功能回归
   tools/test_eval_state.js   旺衰状态机
@@ -233,7 +238,8 @@ const cats = BaziEngine.matchRules(ctx);   // 缺字段会抛可读错误，而�
 ```
 skill/SKILL.md           Skill 定义（引导式交互 + 分析流程）
 ui/index.html            单文件离线界面
-engine/engine.dist.js    独立引擎库（UMD：浏览器 / Node 双端可用）
+engine/engine.dist.js    独立引擎库（UMD：浏览器 / Node 双端可用，107 项导出）
+engine/cli.js            零依赖命令行排盘入口（面向 AI Agent 与终端，支持 --json 结构化输出）
 tools/                   构建 / 测试 / 质检工具
 kb/                      古籍原文 + 规则手册 + 断语库
 .github/workflows/       CI 门禁（GitHub Actions：构建 + 回归 + 审计）

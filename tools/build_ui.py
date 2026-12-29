@@ -1086,7 +1086,17 @@ function tenGod(otherGan, dmWx, dmYin){
   const m={'同我':same?'比肩':'劫财','我生':same?'食神':'伤官','我克':same?'偏财':'正财','克我':same?'七杀':'正官','生我':same?'偏印':'正印'};
   return m[rel];
 }
-function solarCorrection(place, bjTime){
+// 均时差（Equation of Time，单位：分钟，Spencer/NOAA 简化天文公式，全年误差 <0.5 分钟）
+// 使用 UTC 日期计算年内序日（1-366），保证跨主机时区结果确定一致
+function equationOfTime(date){
+  if(!(date instanceof Date) || !Number.isFinite(date.getTime())) return 0;
+  const y=date.getUTCFullYear();
+  const doy=Math.floor((Date.UTC(y,date.getUTCMonth(),date.getUTCDate())-Date.UTC(y,0,1))/86400000)+1;
+  const B=(2*Math.PI*(doy-81))/365;
+  const eot=9.87*Math.sin(2*B)-7.53*Math.cos(B)-1.5*Math.sin(B);
+  return Math.round(eot*10)/10;
+}
+function solarCorrection(place, bjTime, opts){
   if(!place) return null;
   let lon=null, best='', bestLen=0;
   // 最长名称优先：比较**实际命中的子串长度**，而不是键长
@@ -1100,9 +1110,12 @@ function solarCorrection(place, bjTime){
     if(m && m.length>bestLen){ bestLen=m.length; best=c; lon=CITY_LON[c]; }
   }
   if(lon===null) return {found:false};
-  const diffMin=(lon-120)*4;
+  const lonDiffMin=Math.round((lon-120)*4*10)/10;
+  const useEot=!(opts && opts.useEot===false);
+  const eotMin=useEot ? equationOfTime(bjTime) : 0;
+  const diffMin=Math.round((lonDiffMin+eotMin)*10)/10;
   const total=bjTime.getTime()+diffMin*60000;
-  return {found:true, lon:lon, diffMin:diffMin, time:new Date(total)};
+  return {found:true, lon:lon, lonDiffMin:lonDiffMin, eotMin:eotMin, diffMin:diffMin, time:new Date(total)};
 }
 // 五行分布（藏干加权，月令×1.5）
 function computeFive(pillars){
@@ -1206,7 +1219,7 @@ function paipan(name,gender,y,m,d,hh,mm,place,truesun){
     if(corr && corr.found){
       const t=corr.time;
       useY=t.getUTCFullYear();useM=t.getUTCMonth()+1;useD=t.getUTCDate();useH=t.getUTCHours();useMin=t.getUTCMinutes();
-      solarInfo={found:true, lon:corr.lon, diffMin:corr.diffMin, time:new Date(useY,useM-1,useD,useH,useMin), y:useY, m:useM, d:useD, hh:useH, mm:useMin};
+      solarInfo={found:true, lon:corr.lon, lonDiffMin:corr.lonDiffMin, eotMin:corr.eotMin, diffMin:corr.diffMin, time:new Date(useY,useM-1,useD,useH,useMin), y:useY, m:useM, d:useD, hh:useH, mm:useMin};
     } else {
       // v1.3.12：原实现静默跳过真太阳时（place 为空时连 solarInfo 都不置位）→ 结果悄悄按北京时间出盘。
       // 现补记可读警告，**返回结构保持不变**（未知地名 → {found:false}，未填地名 → null），避免既有调用方行为漂移。
@@ -1706,6 +1719,50 @@ function matchRules(ctx){
     if(hit) cats[r.category].push(r);
   });
   return cats;
+}
+
+// 断语分层摘要（面向 AI Agent / 精简报告消费）：
+// 不修改 matchRules 全量行为，按「置信度优先 → 条件特异性（条件键数）优先 → 同文案去重」每类精选 Top N 条
+function summarizeRules(matched, opts){
+  const cfg=opts||{};
+  const perCat=(typeof cfg.perCat==='number' && cfg.perCat>=0)?Math.floor(cfg.perCat):3;
+  const maxTotal=(typeof cfg.maxTotal==='number' && cfg.maxTotal>=0)?Math.floor(cfg.maxTotal):24;
+  const allowCats=Array.isArray(cfg.categories)?cfg.categories:null;
+  const confScore={'高':3,'中':2,'低':1};
+  const scoreRule=(r)=>{
+    const cs=confScore[r && r.confidence]||1;
+    const condKeys=r && r.condition && typeof r.condition==='object' ? Object.keys(r.condition).length : 0;
+    return cs*100 + Math.min(condKeys, 20)*5;
+  };
+  const categories={};
+  const pool=[];
+  let totalMatched=0, totalSelected=0;
+  const keys=matched && typeof matched==='object' ? Object.keys(matched) : [];
+  keys.forEach(cat=>{
+    if(allowCats && allowCats.indexOf(cat)<0) return;
+    const list=Array.isArray(matched[cat])?matched[cat]:[];
+    totalMatched+=list.length;
+    if(!list.length) return;
+    const ranked=list.map((r,idx)=>({r, idx, score:scoreRule(r)}));
+    ranked.sort((a,b)=>(b.score-a.score)||(a.idx-b.idx));
+    const seen=new Set();
+    const deduped=[];
+    for(const item of ranked){
+      const key=(item.r && item.r.conclusion)||item.r.id;
+      if(seen.has(key)) continue;
+      seen.add(key);
+      deduped.push(item);
+    }
+    const picked=deduped.slice(0, perCat).map(x=>x.r);
+    categories[cat]={total:list.length, selected:picked};
+    totalSelected+=picked.length;
+    deduped.slice(0, perCat).forEach((item,rankIdx)=>{
+      pool.push({r:item.r, score:item.score, rankIdx, cat});
+    });
+  });
+  pool.sort((a,b)=>(a.rankIdx-b.rankIdx)||(b.score-a.score));
+  const highlights=pool.slice(0, maxTotal).map(x=>x.r);
+  return {totalMatched, totalSelected, perCat, categories, highlights};
 }
 
 // ===== ctx 体检（2026-11 新增，v1.3.14）=====
@@ -2305,7 +2362,10 @@ function renderResult(ctx){
       const sh=ctx.solarInfo.hh!==undefined?ctx.solarInfo.hh:t.getHours();
       const smi=ctx.solarInfo.mm!==undefined?ctx.solarInfo.mm:t.getMinutes();
       const ts=`${sy}-${String(sm).padStart(2,'0')}-${String(sd).padStart(2,'0')} ${String(sh).padStart(2,'0')}:${String(smi).padStart(2,'0')}`;
-      solarHtml+=`已按真太阳时校正：出生地经度约 ${ctx.solarInfo.lon}°E，较北京时间${ctx.solarInfo.diffMin>=0?'早':'晚'} ${Math.abs(ctx.solarInfo.diffMin).toFixed(1)} 分钟。排盘采用校正后时间 ${ts}（北京时间 ${String(ctx.hh).padStart(2,'0')}:${String(ctx.mm).padStart(2,'0')}）。`;
+      const eotPart=(ctx.solarInfo.lonDiffMin!==undefined && ctx.solarInfo.eotMin!==undefined)
+        ? `（经度差 ${ctx.solarInfo.lonDiffMin>=0?'+':''}${ctx.solarInfo.lonDiffMin.toFixed(1)} 分，均时差 ${ctx.solarInfo.eotMin>=0?'+':''}${ctx.solarInfo.eotMin.toFixed(1)} 分）`
+        : '';
+      solarHtml+=`已按真太阳时校正：出生地经度约 ${ctx.solarInfo.lon}°E，较北京时间${ctx.solarInfo.diffMin>=0?'早':'晚'} ${Math.abs(ctx.solarInfo.diffMin).toFixed(1)} 分钟${eotPart}。排盘采用校正后时间 ${ts}（北京时间 ${String(ctx.hh).padStart(2,'0')}:${String(ctx.mm).padStart(2,'0')}）。`;
       if(ctx.useH>=23) solarHtml+=' <b>注意：校正后已入晚子时，时柱按次日推算。</b>';
     } else {
       solarHtml+='未匹配到出生城市经度，已用北京时间排盘。县级市/海外地区请填写上一级主要城市（如：湖北省武汉市），或关闭真太阳时校正。';
@@ -3562,7 +3622,7 @@ engine_js = "\n\n".join(r.rstrip() for r in regions)
 
 EXPORTS = """paipan, paipanStrict, getLastError, getLastWarning, validateCtx, dayGZ, yearGZ, monthGZ, hourGZ, tenGod, computeFive, getDaYun, getPattern,
 calcTaiYuan, calcMingGong, calcShenGong, calcKongWang, calcChangSheng, calcShenSha, getRemedy,
-solarCorrection, matchRules, evalState, yongShenChong, findRule, matchDayun, matchLiuDay, matchLiuYue,
+solarCorrection, equationOfTime, matchRules, summarizeRules, evalState, yongShenChong, findRule, matchDayun, matchLiuDay, matchLiuYue,
 analyzeLiuDeep, applyDst, dstOffset, getMonthBrief, wxOfSanhe, liuTenDesc, GAN_WX_OfTen, liuRelDesc,
 csLiuDesc, num, yang, parseItem, z, gv, ge, posOfToken,
 JIEQI, RULES, GAN, ZHI, GAN_WX, ZHI_WX, WUHU, WUSHU, JIE_ZHI, JIE_ORDER, WX_NAMES, SHENG, CANG,
